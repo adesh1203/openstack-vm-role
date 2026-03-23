@@ -1,0 +1,79 @@
+version: "3.9"
+
+services:
+  # ── Main API ────────────────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      target: runtime
+    container_name: vm-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - OS_AUTH_URL=http://devstack:5000/v3
+    depends_on:
+      - devstack
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - vm-api-net
+
+  # ── DevStack (All-in-One OpenStack for local dev) ────────────────────────────
+  # NOTE: DevStack is heavyweight; swap for microstack or a mock in CI.
+  # The image below is illustrative — use your org's preferred AIO image.
+  devstack:
+    image: "ghcr.io/openstack-dev/devstack:latest"
+    container_name: devstack
+    privileged: true
+    ports:
+      - "5000:5000"   # Keystone
+      - "8774:8774"   # Nova
+      - "9292:9292"   # Glance
+      - "9696:9696"   # Neutron
+    environment:
+      - ADMIN_PASSWORD=secret
+      - DATABASE_PASSWORD=secret
+      - RABBIT_PASSWORD=secret
+      - SERVICE_PASSWORD=secret
+    networks:
+      - vm-api-net
+    profiles:
+      - full  # only start with --profile full
+
+  # ── Prometheus (metrics scraping) ────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./scripts/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - vm-api-net
+    profiles:
+      - observability
+
+  # ── Grafana (dashboards) ─────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    networks:
+      - vm-api-net
+    profiles:
+      - observability
+
+networks:
+  vm-api-net:
+    driver: bridge

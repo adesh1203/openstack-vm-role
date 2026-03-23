@@ -1,0 +1,186 @@
+{
+  "info": {
+    "name": "OpenStack VM Lifecycle API",
+    "description": "REST API for managing OpenStack VM lifecycle operations.\n\nAuthentication: Add your API key to the `X-API-Key` header on every request.\n\nBase URL: http://localhost:8000/api/v1",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",  "value": "http://localhost:8000/api/v1" },
+    { "key": "apiKey",   "value": "dev-key-change-me-in-production" },
+    { "key": "vmId",     "value": "aaaaaaaa-0000-0000-0000-000000000001" }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key",   "value": "X-API-Key" },
+      { "key": "value", "value": "{{apiKey}}" },
+      { "key": "in",    "value": "header" }
+    ]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Liveness",
+          "request": { "method": "GET", "url": { "raw": "http://localhost:8000/health" } }
+        },
+        {
+          "name": "Readiness",
+          "request": { "method": "GET", "url": { "raw": "http://localhost:8000/health/ready" } }
+        }
+      ]
+    },
+    {
+      "name": "VMs",
+      "item": [
+        {
+          "name": "List VMs",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/vms?limit=20&offset=0",
+              "query": [
+                { "key": "limit",  "value": "20" },
+                { "key": "offset", "value": "0" },
+                { "key": "status", "value": "ACTIVE", "disabled": true },
+                { "key": "name",   "value": "web",    "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create VM",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/vms" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"web-server-01\",\n  \"flavor_id\": \"m1.small\",\n  \"image_id\": \"YOUR-IMAGE-UUID\",\n  \"network_id\": \"YOUR-NETWORK-UUID\",\n  \"key_name\": \"my-keypair\",\n  \"security_groups\": [\"default\"],\n  \"metadata\": { \"env\": \"staging\", \"team\": \"platform\" }\n}"
+            }
+          }
+        },
+        {
+          "name": "Get VM",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/vms/{{vmId}}" }
+          }
+        },
+        {
+          "name": "Delete VM",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/vms/{{vmId}}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "VM Power Actions",
+      "item": [
+        {
+          "name": "Start VM",
+          "request": { "method": "POST", "url": { "raw": "{{baseUrl}}/vms/{{vmId}}/start" } }
+        },
+        {
+          "name": "Stop VM",
+          "request": { "method": "POST", "url": { "raw": "{{baseUrl}}/vms/{{vmId}}/stop" } }
+        },
+        {
+          "name": "Reboot VM (Soft)",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/vms/{{vmId}}/reboot" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reboot_type\": \"SOFT\"\n}" }
+          }
+        },
+        {
+          "name": "Reboot VM (Hard)",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/vms/{{vmId}}/reboot" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reboot_type\": \"HARD\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "VM Resize",
+      "item": [
+        {
+          "name": "Initiate Resize",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/vms/{{vmId}}/resize" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"flavor_id\": \"m1.large\"\n}" }
+          }
+        },
+        {
+          "name": "Confirm Resize",
+          "request": { "method": "POST", "url": { "raw": "{{baseUrl}}/vms/{{vmId}}/resize/confirm" } }
+        },
+        {
+          "name": "Revert Resize",
+          "request": { "method": "POST", "url": { "raw": "{{baseUrl}}/vms/{{vmId}}/resize/revert" } }
+        }
+      ]
+    },
+    {
+      "name": "VM Operations",
+      "item": [
+        {
+          "name": "Create Snapshot",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/vms/{{vmId}}/snapshot" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"snapshot_name\": \"my-vm-snapshot-2024\",\n  \"metadata\": { \"reason\": \"pre-upgrade\" }\n}" }
+          }
+        },
+        {
+          "name": "Get Console URL",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/vms/{{vmId}}/console" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"console_type\": \"novnc\"\n}" }
+          }
+        },
+        {
+          "name": "Update Metadata",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{baseUrl}}/vms/{{vmId}}/metadata" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"metadata\": {\n    \"env\": \"production\",\n    \"cost-center\": \"engineering\"\n  }\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reference Data",
+      "item": [
+        {
+          "name": "List Flavors",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/flavors" } }
+        },
+        {
+          "name": "List Images",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/images",
+              "query": [{ "key": "name", "value": "Ubuntu", "disabled": true }]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
